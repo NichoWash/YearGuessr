@@ -12,11 +12,13 @@ const Game = @import("game.zig").Game;
 
 
 pub fn main(init: std.process.Init) !void {
+
     const gameProperties = GameProperties{
         .quantity = 5,
     };
     var game = Game.init(init.gpa, init.io,  gameProperties);
-    try game.startGame(.{ .day = 3, .month = 3});
+    const inputDate = try game.askDate();
+    try game.startGame(inputDate);
 
 }
 

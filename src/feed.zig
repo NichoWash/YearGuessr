@@ -14,10 +14,8 @@ pub const Event = struct {
 pub const Feed = struct {
     events: []const Event,
 
-    pub fn getFeed(inputDate: InputDate, io: std.Io) !Feed {
+    pub fn getFeed(inputDate: InputDate, allocator: std.mem.Allocator, io: std.Io) !Feed {
 
-        var arenaAlloc = std.heap.ArenaAllocator.init(std.heap.page_allocator);
-        const allocator = arenaAlloc.allocator();
 
         var textBuf: [5]u8 = undefined;
         const text = try inputDate.getString(&textBuf);
@@ -49,12 +47,23 @@ pub const Feed = struct {
             std.debug.print("http error", .{});
         }
 
-        const feed = try std.json.parseFromSliceLeaky(Feed ,  allocator, body.written(), .{
+        var feed = try std.json.parseFromSliceLeaky(Feed ,  allocator, body.written(), .{
             .ignore_unknown_fields = true,
         });
+        try feed.shuffle(allocator, io);
 
         return feed;
 
+    }
+
+    pub fn shuffle(self: *Feed, allocator: std.mem.Allocator, io: std.Io) !void {
+        const shuffled = try allocator.dupe(Event, self.events);
+        const source: std.Random.IoSource = .{ .io = io, };
+        const random = source.interface();
+
+        random.shuffle(Event, shuffled);
+
+        self.events = shuffled;
     }
 
 };

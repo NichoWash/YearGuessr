@@ -17,13 +17,11 @@ pub const GameProperties = struct {
 
 pub const Queue = struct {
     events: [GameConstants.max_events]Event,
-    idx: usize,
 
 
     pub fn init(feed: Feed, quantity: usize) Queue {
         var queue = Queue{
             .events = undefined,
-            .idx = 0,
         };
         for (0..quantity) |idx| {
             queue.events[idx] = feed.events[idx];
@@ -36,16 +34,17 @@ pub const Queue = struct {
 
 pub const GameConstants = struct {
     pub const max_events: u32 = 100;
+    pub const current_year: u32 = 2026;
 };
 
 
 pub const Game = struct {
     allocator: std.mem.Allocator,
     io: std.Io,
+    feedArena: std.heap.ArenaAllocator,
     properties: GameProperties,
     gameState: GameState,
-    score: u8,
-    selectedDate: InputDate,
+    score: u32,
     queue: Queue,
 
 
@@ -53,10 +52,10 @@ pub const Game = struct {
         return .{
             .allocator = allocator,
             .io = io,
+            .feedArena = std.heap.ArenaAllocator.init(std.heap.page_allocator),
             .properties = properties,
             .gameState = .EndGame,
             .score = undefined,
-            .selectedDate = undefined,
             .queue = undefined,
         };
     }
@@ -64,9 +63,14 @@ pub const Game = struct {
     pub fn startGame(self: *Game, selectedDate: InputDate) !void {
 
         self.gameState = .AskQuestion;
-        const feed = try Feed.getFeed(selectedDate, self.io);
+        const feed = try Feed.getFeed(selectedDate, self.feedArena.allocator(), self.io);
         self.queue = Queue.init(feed, self.properties.quantity);
-        try self.askQuestion();
+        self.score = 0;
+
+        for (0..self.properties.quantity) |idx| {
+
+            try self.askQuestion(idx);
+        }
 
     }
 
@@ -74,21 +78,55 @@ pub const Game = struct {
         _ = self;
     }
 
-    pub fn askQuestion(self: *Game) !void {
-        const event = self.queue.events[self.queue.idx];
-        self.queue.idx += 1;
+    pub fn askQuestion(self: *Game, idx: usize) !void {
+        const event = self.queue.events[idx];
+
         std.debug.print("what year did {s} \n", .{event.text});
 
+        const inputYear = try self.receiveIntInput();
+        const realYear = event.year orelse return error.NotFound;
+        const score = getScore(inputYear, @intCast(realYear));
+        self.score += score;
+        std.debug.print("the actual year was {} \n", .{realYear});
+        std.debug.print("score: {}, total score: {} \n", .{score, self.score});
+
+        
+
+    }
+
+    pub fn receiveIntInput(self: *Game) !u32 {
         var buf: [1024]u8 = undefined;
         var stdin = std.Io.File.stdin().reader(self.io, &buf);
         const reader = &stdin.interface;
 
-        try std.Io.File.stdout().writeStreamingAll(self.io, "Input: ");
+        while (true) {
+                
+            const line = try reader.takeDelimiter('\n') orelse return error.NotFound;
+            const text = std.mem.trim(u8, line, "\t\r");
+            const n = std.fmt.parseInt(u32, text, 10) catch {
+                try std.Io.File.stdout().writeStreamingAll(self.io, "enter whole number");
+                continue;
 
-        const line = try reader.takeDelimiter('\n') orelse return;
-        const text = std.mem.trim(u8, line, "\t\r");
-        const n = try std.fmt.parseInt(i32, text, 10);
-        std.debug.print("you entered {d}\n", .{n});
+            };
 
+
+            return n;
+
+        }
     }
+
+    pub fn getScore(input_year: u32, real_year: u32) u32 {
+        return @max(input_year, real_year) - @min(real_year, input_year);
+    }
+
+    pub fn askDate(self: *Game) !InputDate {
+        std.debug.print("input day: ", .{});
+        const day = try self.receiveIntInput();
+
+        std.debug.print("\n input month: ", .{});
+        const month = try self.receiveIntInput();
+
+        return .init(@intCast(day), @intCast(month));
+    }
+
 };
