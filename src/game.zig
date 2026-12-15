@@ -89,6 +89,7 @@ pub const Game = struct {
         self.score += score;
         std.debug.print("the actual year was {} \n", .{realYear});
         std.debug.print("score: {}, total score: {} \n", .{score, self.score});
+        std.debug.print("\n \n", .{});
 
         
 
@@ -125,6 +126,8 @@ pub const Game = struct {
 
         std.debug.print("\n input month: ", .{});
         const month = try self.receiveIntInput();
+        std.debug.print("\n \n", .{});
+
 
         return .init(@intCast(day), @intCast(month));
     }

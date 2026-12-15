@@ -88,7 +88,7 @@ pub const InputDate = struct {
         var date = InputDate{ .month = 1, .day = 1};
 
         if (self.month > 12) {
-            std.debug.print("month is bigger than 12 and {}", .{self.month});
+            std.debug.print("month is bigger than 12 \n", .{});
             date.month = 12;
         } else date.month = self.month;
 
@@ -98,7 +98,7 @@ pub const InputDate = struct {
         };
 
         if (self.day > daysInMonths[self.month]) {
-            std.debug.print("day is bigger than alotted {}", .{self.day});
+            std.debug.print("day is bigger than alotted \n", .{});
             date.day = daysInMonths[self.month];
         } else date.day = self.day;
 
