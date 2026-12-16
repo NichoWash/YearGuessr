@@ -81,7 +81,7 @@ pub const Game = struct {
     pub fn askQuestion(self: *Game, idx: usize) !void {
         const event = self.queue.events[idx];
 
-        std.debug.print("what year did {s} \n", .{event.text});
+        std.debug.print("{s} \n", .{event.text});
 
         const inputYear = try self.receiveIntInput();
         const realYear = event.year orelse return error.NotFound;
