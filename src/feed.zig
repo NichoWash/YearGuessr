@@ -62,7 +62,7 @@ pub const Feed = struct {
         }
 
         var feed: Feed = .{ .events = try selected.toOwnedSlice(allocator) };
-        feed.shuffle(allocator, io);
+        try feed.shuffle(allocator, io);
         return feed;
 
 
