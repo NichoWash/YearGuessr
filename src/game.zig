@@ -17,24 +17,46 @@ pub const GameProperties = struct {
 
 pub const Queue = struct {
     events: [GameConstants.max_events]Event,
+    len: usize,
 
 
     pub fn init(feed: Feed, quantity: usize) Queue {
         var queue = Queue{
             .events = undefined,
+            .len = 0,
         };
-        for (0..quantity) |idx| {
-            queue.events[idx] = feed.events[idx];
-        }
 
+        for (feed.events) |event| {
+            if (queue.len == @min(quantity, queue.events.len)) break;
+            if (!queue.isSuitable(event)) continue;
+
+
+            queue.events[queue.len] = event;
+            queue.len += 1;
+        }
         return queue;
 
+
     }
+
+    pub fn isSuitable(self: Queue, event: Event) bool {
+        const eventYear = event.year orelse return false;
+        for (self.events[0..self.len]) |queueEvent| {
+            const queueYear = queueEvent.year orelse return false;
+            if (@max(eventYear, queueYear) - @min(eventYear, queueYear) < GameConstants.min_year_deviation) return false;
+        }
+        return true;
+    }
+
+    
+
+    
 };
 
 pub const GameConstants = struct {
     pub const max_events: u32 = 100;
     pub const current_year: u32 = 2026;
+    pub const min_year_deviation: u32 = 100;
 };
 
 
